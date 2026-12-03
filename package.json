@@ -29,5 +29,11 @@
     "js-yaml": "^5.3.0",
     "marked": "^18.0.9",
     "semver": "^7.8.5"
+  },
+  "overrides": {
+    "@deepseek-ai/cordis": "~4.1.0"
+  },
+  "_reasoning": {
+    "overrides": "Two devDependencies pull incompatible peer ranges for @deepseek-ai/cordis (dsh-plugin-market-index wants ~4.0.5-alpha.2, dsh-trust-check's chain wants ~4.1.0) and npm refuses to install. No script in this repository imports cordis -- verified across every .mjs and .js outside node_modules -- so the peer range is over a package that is never loaded. Pinned to the newer range to keep the tree current. If a script ever imports cordis directly, resolve this properly instead of relaxing the pin."
   }
 }
