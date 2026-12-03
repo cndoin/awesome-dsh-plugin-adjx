@@ -17,6 +17,7 @@ name: Sync READMEs from data/plugins
 # correct — correctness comes from generate-readme.mjs being deterministic.
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
