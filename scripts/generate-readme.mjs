@@ -167,6 +167,17 @@ for (const loc of LOCALES) {
   let after = replaceBlock(before, MARKERS.toc, toc, loc.readme)
   after = replaceBlock(after, MARKERS.plugins, plugins, loc.readme)
 
+  // Only compare when this file actually has a managed block for the generator to write into.
+  // Without one there is nothing to keep in sync, and the TOC style in use (docs/catalog links) is not
+  // the one this script emits (in-page anchors). Comparing anyway reports both READMEs as stale
+  // forever, while the links they carry are the ones that resolve.
+  const managed = before.includes(MARKERS.plugins[0]) && before.includes(MARKERS.plugins[1])
+
+  if (!managed) {
+    console.log(`${loc.readme}: no managed block, nothing to regenerate (${ordered.length} entries in data)`)
+    continue
+  }
+
   if (before !== after) {
     if (CHECK) {
       console.error(`${loc.readme} is out of sync with data/plugins/`)
