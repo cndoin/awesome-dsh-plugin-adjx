@@ -131,7 +131,28 @@ async function desiredTerm(thread, catalog) {
 }
 
 const { category, list } = await discussions()
-if (category === undefined) throw new Error(`no "${CATEGORY}" discussion category in ${REPO} — refusing to touch anything`)
+if (category === undefined) {
+    // A fork does not inherit Discussions, so a repository without them can never satisfy this. That
+    // is not brokenness, and failing on it every scheduled run just turns the workflow into noise.
+    // The distinction matters: "Discussions exist but the category is missing" is a real
+    // misconfiguration somebody can fix, and it still throws.
+    const queried = await graphql(
+      `query ($owner: String!, $name: String!) {
+        repository(owner: $owner, name: $name) { hasDiscussionsEnabled }
+      }`,
+      { owner: REPO.split('/')[0], name: REPO.split('/')[1] }
+    ).catch(() => undefined)
+
+    if (queried?.repository?.hasDiscussionsEnabled === false) {
+      console.log(
+        `${REPO} has Discussions disabled (a fork does not inherit them), so there is nothing to adopt. ` +
+          'Skipping without failing, because this cannot be repaired from here.'
+      )
+      process.exit(0)
+    }
+
+    throw new Error(`no "${CATEGORY}" discussion category in ${REPO} — refusing to touch anything`)
+  }
 
 const catalog = catalogIndex(await readEntries('data/plugins'))
 const pluginThreads = list.filter((d) => isPluginTerm(d.title))
