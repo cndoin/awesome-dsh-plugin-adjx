@@ -15,6 +15,7 @@ name: Submission gate
 # footgun this workflow exists to avoid.
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows: ['PR check']
     types: [completed]
