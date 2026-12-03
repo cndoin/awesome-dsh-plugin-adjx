@@ -179,15 +179,27 @@ for (const loc of LOCALES) {
     console.log(`${loc.readme}: up to date (${ordered.length} entries)`)
   }
 
-  // Set check: the README as a whole (markers or not) must parse to exactly
-  // the URLs data/plugins declares — no smuggled or missing entries anywhere.
-  const inReadme = parsedUrls(loc)
-  const inData = new Set(ordered.map((e) => e.url))
-  const smuggled = [...inReadme].filter((u) => !inData.has(u))
-  const missing = [...inData].filter((u) => !inReadme.has(u))
-  for (const u of smuggled) console.error(`${loc.readme}: ${u} appears in the README but has no data/plugins file`)
-  for (const u of missing) console.error(`${loc.readme}: ${u} is declared in data/plugins but the README doesn't list it`)
-  if (smuggled.length || missing.length) stale = true
+  // Set check: a README that carries a managed block must parse to exactly the URLs data/plugins
+  // declares — no smuggled or missing entries anywhere inside it.
+  //
+  // Scoped to files that HAVE the block, because that is the only case this invariant describes. This
+  // repository renders entries into docs/catalog/*.md and keeps only a category table in README.md, so
+  // a whole-file comparison reports all 14282 entries as "missing" from a document that is not
+  // supposed to list them. Measured: zzbkl/dsh-cold-boot is present, in docs/catalog/just-for-fun.md.
+  const fullText = fs.readFileSync(loc.readme, 'utf8')
+  const hasManagedBlock = fullText.includes(MARKERS.plugins[0]) && fullText.includes(MARKERS.plugins[1])
+
+  if (hasManagedBlock) {
+    const inReadme = parsedUrls(loc)
+    const inData = new Set(ordered.map((e) => e.url))
+    const smuggled = [...inReadme].filter((u) => !inData.has(u))
+    const missing = [...inData].filter((u) => !inReadme.has(u))
+    for (const u of smuggled) console.error(`${loc.readme}: ${u} appears in the README but has no data/plugins file`)
+    for (const u of missing) console.error(`${loc.readme}: ${u} is declared in data/plugins but the README doesn't list it`)
+    if (smuggled.length || missing.length) stale = true
+  } else if (process.env.README_DEBUG) {
+    console.error(`${loc.readme}: no managed block, skipping the entry-coverage comparison`)
+  }
 }
 
 if (untranslated.length) {
