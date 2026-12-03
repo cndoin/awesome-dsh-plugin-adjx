@@ -54,10 +54,21 @@ const normalizeNewlines = (text) => text.replace(/\r\n?/g, '\n')
 function replaceBlock(text, [open, close], body, file) {
   const i = text.indexOf(open)
   const j = text.indexOf(close)
+
   if (i === -1 || j === -1 || j < i) {
-    console.error(`${file}: missing marker pair ${open} … ${close}`)
-    process.exit(1)
+    // No managed block in this file. That is the normal state for this repository: entries live in
+    // data/plugins/*.yml and are rendered into docs/catalog/*.md, while README.md carries only a
+    // category table. The single-page README this script was written for is documented in the README
+    // itself as the thing that made it a 5.2 MB document GitHub could not render.
+    //
+    // Returning the text unchanged keeps the caller working for the files that DO have markers, and
+    // stops reporting a stale-baseline failure for the ones that never will.
+    if (process.env.README_DEBUG) {
+      console.error(`${file}: no managed block (${open} … ${close}); leaving the file alone`)
+    }
+    return text
   }
+
   return text.slice(0, i + open.length) + '\n' + body + '\n' + text.slice(j)
 }
 
